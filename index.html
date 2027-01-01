@@ -1060,13 +1060,57 @@ svg.trend { width: 100%; height: 148px; display: block; }
       <div class="w-auto-main">${esc(data.condition)}</div>
       <div class="w-auto-sub">${low} ~ ${high}</div>
       <div class="w-auto-sub">${[rain, wind].filter(Boolean).join(" · ")}</div>
-      <a class="w-auto-src" href="${esc(data.source_url || "https://developer.apple.com/weatherkit/data-source-attribution/")}">&#xF8FF; Weather</a>
+      <a class="w-auto-src" href="${esc(data.source_url || "https://open-meteo.com/")}">${esc(data.source_name || "Open-Meteo")}</a>
     `;
   }
 
-  function loadAutoWeather() {
+  const WMO_KO = {0:"맑음",1:"대체로 맑음",2:"구름조금",3:"흐림",45:"안개",48:"안개",51:"이슬비",53:"이슬비",55:"이슬비",56:"어는 이슬비",57:"어는 이슬비",61:"약한 비",63:"비",65:"강한 비",66:"어는 비",67:"어는 비",71:"약한 눈",73:"눈",75:"강한 눈",77:"눈발",80:"약한 소나기",81:"소나기",82:"강한 소나기",85:"소낙눈",86:"소낙눈",95:"뇌우",96:"뇌우·우박",99:"뇌우·우박"};
+  const WX_CACHE_KEY = "wx_cache_v1";
+  let wxCache = {};
+  try { wxCache = JSON.parse(localStorage.getItem(WX_CACHE_KEY) || "{}") || {}; } catch (e) { wxCache = {}; }
+  function wxSave() { try { localStorage.setItem(WX_CACHE_KEY, JSON.stringify(wxCache)); } catch (e) {} }
+
+  function loadAutoWeather(dateStr) {
     const box = document.getElementById("wAutoBox");
-    if (box) box.innerHTML = `<div class="w-auto-sub">독립 웹 버전<br>자동 날씨는 피클 앱<br>미니앱에서 제공됩니다.</div>`;
+    if (!box) return;
+    const today = todayStr();
+    const hit = wxCache[dateStr];
+    if (hit && hit.data && (dateStr < today || Date.now() - hit.ts < 3 * 3600 * 1000)) {
+      renderAutoWeather(hit.data);
+      return;
+    }
+    box.innerHTML = `<div class="w-auto-sub">불러오는 중...</div>`;
+    const diffDays = Math.round((new Date(dateStr + "T00:00:00") - new Date(today + "T00:00:00")) / 86400000);
+    const base = diffDays < -90
+      ? `https://archive-api.open-meteo.com/v1/archive?latitude=35.0876&longitude=126.3152&start_date=${dateStr}&end_date=${dateStr}&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,wind_speed_10m_max&timezone=Asia%2FSeoul`
+      : `https://api.open-meteo.com/v1/forecast?latitude=35.0876&longitude=126.3152&start_date=${dateStr}&end_date=${dateStr}&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max&timezone=Asia%2FSeoul`;
+    fetch(base)
+      .then(r => r.json())
+      .then(j => {
+        const d = j && j.daily;
+        const i = d && d.time ? d.time.indexOf(dateStr) : -1;
+        if (i < 0) throw new Error("no data");
+        const num = v => (v == null || (Array.isArray(v) && v[i] == null)) ? null : Math.round(v[i]);
+        const pv = d.precipitation_probability_max ? d.precipitation_probability_max[i] : null;
+        const data = {
+          ok: true,
+          date: dateStr,
+          condition: WMO_KO[d.weather_code[i]] || "날씨",
+          low_c: num(d.temperature_2m_min),
+          high_c: num(d.temperature_2m_max),
+          precip_chance: pv != null ? Math.round(pv) : (d.precipitation_sum ? Math.round((d.precipitation_sum[i] || 0) * 10) / 10 : null),
+          wind_kmh: num(d.wind_speed_10m_max),
+          source_name: "Open-Meteo",
+          source_url: "https://open-meteo.com/"
+        };
+        wxCache[dateStr] = { ts: Date.now(), data: data };
+        wxSave();
+        if (curDate === dateStr) renderAutoWeather(data);
+      })
+      .catch(() => {
+        if (hit && hit.data) { renderAutoWeather(hit.data); return; }
+        if (curDate === dateStr) renderAutoWeather({ ok: false, error: "날씨 조회 실패" });
+      });
   }
 
   function confirmDeleteDay(targetDate) {
