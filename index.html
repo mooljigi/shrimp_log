@@ -1,0 +1,1274 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0b6b78">
+<title>27년 물지기팜 사육일지</title>
+<style>
+/*
+  Design Exploration (own-look.md):
+  Modeled directly on the user's actual HWP daily sheet (물지기팜 26년 사육일지):
+  1. Clean printable daily sheet with crisp gridlines, MF YYYY년 MM월 DD일(입식후 N일) header/footer.
+  2. 1. 기상 및 수온 (날씨, 최저 시:분 ℃, 최고 시:분 ℃)
+  3. 2. 수질 (측정항목 × 1~5호지, 8 editable rows)
+  4. 3. 사료 (5 feeding times × 1~5호지 with feed type/label + row 합 + 자동 소계 + 자동 누계)
+  5. 4. 작업내역 및 기타 (1~5호지)
+  Clean paper-sheet ground (#f4f7f8), deep teal accent (#0b6b78), comfortable mobile tap targets and wide tablet sheet layout.
+*/
+:root {
+  --bg: #eff4f6;
+  --sheet: #ffffff;
+  --soft: #e6eef0;
+  --th: #eaf1f3;
+  --text: #102328;
+  --muted: #506a71;
+  --border: #c5d4d9;
+  --border-strong: #53717a;
+  --primary: #0b6b78;
+  --primary-soft: #d6ecf0;
+  --accent: #b45309;
+  --danger: #b92c2c;
+  --shadow: 0 3px 14px rgba(10, 42, 48, 0.08);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0e1a1e;
+    --sheet: #15252b;
+    --soft: #1d3138;
+    --th: #1b2f36;
+    --text: #e6f0f3;
+    --muted: #93adb5;
+    --border: #2c464f;
+    --border-strong: #587c88;
+    --primary: #34a8b8;
+    --primary-soft: rgba(52, 168, 184, 0.2);
+    --accent: #f59e0b;
+    --danger: #f87171;
+    --shadow: 0 4px 18px rgba(0, 0, 0, 0.38);
+  }
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body {
+  margin: 0; padding: 0; width: 100%; min-height: 100%;
+  background: var(--bg); color: var(--text);
+  font-family: "Pretendard", -apple-system, BlinkMacSystemFont, sans-serif;
+}
+.wrap {
+  max-width: 920px; margin: 0 auto;
+  padding: calc(env(safe-area-inset-top) + 10px) 10px calc(env(safe-area-inset-bottom) + 84px);
+}
+
+/* Top bar */
+.topbar {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+.brand-title {
+  font-family: "Do Hyeon", "Pretendard", sans-serif;
+  font-size: 24px; line-height: 1.05;
+}
+.brand-sub { font-size: 12px; color: var(--muted); font-weight: 600; margin-top: 2px; }
+.top-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.top-btn {
+  min-height: 36px; padding: 0 11px; border-radius: 10px;
+  border: 1px solid var(--border); background: var(--sheet); color: var(--text);
+  font-size: 12px; font-weight: 800; cursor: pointer;
+}
+.top-btn:active { transform: scale(0.96); }
+
+/* Date Navigator */
+.datebar {
+  display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  background: var(--sheet); border: 1px solid var(--border); border-radius: 14px;
+  padding: 7px 9px; margin-bottom: 10px; box-shadow: var(--shadow);
+}
+.nav-btn {
+  min-width: 40px; min-height: 40px; border-radius: 10px;
+  border: 1px solid var(--border); background: var(--soft); color: var(--text);
+  font-size: 16px; font-weight: 800; cursor: pointer;
+}
+.nav-btn:active { transform: scale(0.95); }
+.date-center { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; justify-content: center; }
+.date-input {
+  min-height: 38px; padding: 0 10px; border-radius: 10px;
+  border: 1px solid var(--border); background: var(--soft); color: var(--text);
+  font-family: "JetBrains Mono", monospace; font-size: 14px; font-weight: 800;
+}
+.age-badge {
+  font-size: 12px; font-weight: 800; padding: 4px 10px; border-radius: 999px;
+  background: var(--primary-soft); color: var(--primary);
+}
+.saved-dot { font-size: 11px; color: var(--muted); font-weight: 700; }
+
+/* View tabs */
+.tabs {
+  display: flex; gap: 5px; background: var(--soft); padding: 4px; border-radius: 12px; margin-bottom: 10px;
+}
+.tab {
+  flex: 1; min-height: 36px; border-radius: 9px; border: none; background: transparent;
+  color: var(--muted); font-size: 13px; font-weight: 800; cursor: pointer;
+}
+.tab.on { background: var(--sheet); color: var(--text); box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+
+/* Paper Sheet */
+.sheet-card {
+  background: var(--sheet); border: 1.5px solid var(--border-strong);
+  border-radius: 14px; padding: 14px 12px; box-shadow: var(--shadow);
+  width: 100%; min-width: 0; overflow-x: hidden;
+}
+.sheet-heading {
+  text-align: center; font-family: "Do Hyeon", "Pretendard", sans-serif;
+  font-size: 24px; letter-spacing: 0.6px; margin: 2px 0 12px;
+}
+.sec-title {
+  font-size: 15px; font-weight: 800; margin: 14px 0 6px; color: var(--text);
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+}
+.sec-title small { font-size: 11px; color: var(--muted); font-weight: 600; }
+.sec-title:first-of-type { margin-top: 4px; }
+
+/* Tables */
+.tbl-scroll { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; min-width: 0; }
+table.form-tbl {
+  width: 100%; border-collapse: collapse; font-size: 13px; background: var(--sheet);
+}
+table.form-tbl th, table.form-tbl td {
+  border: 1px solid var(--border); padding: 0; text-align: center; vertical-align: middle;
+}
+table.form-tbl th {
+  background: var(--th); font-weight: 800; padding: 7px 4px; font-size: 12px; white-space: nowrap;
+}
+table.form-tbl td input, table.form-tbl td select, table.form-tbl td textarea {
+  width: 100%; border: none; background: transparent; color: var(--text);
+  font-family: inherit; font-size: 13px; font-weight: 600;
+  padding: 8px 5px; text-align: center; outline: none;
+}
+table.form-tbl td input:focus, table.form-tbl td textarea:focus {
+  background: var(--primary-soft);
+}
+table.form-tbl td.item-col input {
+  text-align: left; padding-left: 7px; font-weight: 700; min-width: 96px;
+}
+table.form-tbl td.calc {
+  background: var(--soft); font-family: "JetBrains Mono", monospace;
+  font-weight: 800; font-size: 12px; padding: 8px 5px; white-space: nowrap;
+}
+table.form-tbl tr.total-row td {
+  background: var(--th); font-family: "JetBrains Mono", monospace; font-weight: 800;
+}
+table.form-tbl tr.total-row td:first-child { font-family: inherit; }
+
+/* Weather row */
+.weather-grid {
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 7px;
+  border: 1px solid var(--border); border-radius: 10px; padding: 9px; background: var(--soft);
+  width: 100%; min-width: 0; overflow: hidden;
+}
+@media (min-width: 680px) {
+  .weather-grid { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.15fr) minmax(0, 1.15fr); }
+}
+.w-box {
+  background: var(--sheet); border: 1px solid var(--border); border-radius: 9px;
+  padding: 8px 9px; display: flex; flex-direction: column; gap: 6px;
+  width: 100%; min-width: 0; overflow: hidden;
+}
+.w-label { font-size: 11px; color: var(--muted); font-weight: 800; }
+.w-inline {
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px;
+  width: 100%; min-width: 0; align-items: center;
+}
+.w-inline.pair {
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+}
+.weather-split {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 7px;
+  width: 100%; min-width: 0;
+}
+@media (min-width: 680px) {
+  .weather-grid { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr); }
+}
+.w-auto {
+  background: var(--soft); border: 1px solid var(--border); border-radius: 8px;
+  padding: 6px 8px; font-size: 12px; line-height: 1.4; min-height: 66px;
+  display: flex; flex-direction: column; justify-content: center; gap: 2px;
+  min-width: 0; overflow-wrap: anywhere;
+}
+.w-auto-main { font-size: 13px; font-weight: 800; color: var(--primary); }
+.w-auto-sub { font-size: 11px; color: var(--muted); font-weight: 600; }
+.w-auto-src { font-size: 10px; color: var(--muted); text-decoration: none; margin-top: 2px; }
+.w-inline input, .w-inline select {
+  display: block; width: 100%; min-width: 0; max-width: 100%;
+  min-height: 38px; border: 1px solid var(--border); border-radius: 8px;
+  background: var(--soft); color: var(--text); font-size: 13px; font-weight: 700;
+  padding: 4px 8px; font-family: inherit;
+}
+.w-inline input[type="time"] { font-family: "JetBrains Mono", monospace; }
+.w-inline input[type="number"] { font-family: "JetBrains Mono", monospace; text-align: right; }
+.w-quick { display: flex; gap: 4px; flex-wrap: wrap; }
+.w-chip {
+  min-height: 28px; padding: 0 8px; border-radius: 999px; border: 1px solid var(--border);
+  background: var(--soft); color: var(--muted); font-size: 11px; font-weight: 700; cursor: pointer;
+}
+.w-chip.on { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+/* Work table */
+table.work-tbl td.pond-lbl {
+  width: 62px; background: var(--th); font-weight: 800; font-size: 13px; padding: 8px 4px;
+}
+table.work-tbl td textarea {
+  text-align: left; padding: 8px 10px; min-height: 58px; resize: vertical; line-height: 1.45;
+  font-weight: 500;
+}
+
+/* Sheet Footer matching HWP */
+.sheet-foot {
+  margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--border);
+  text-align: right; font-family: "JetBrains Mono", "Pretendard", sans-serif;
+  font-size: 14px; font-weight: 800; color: var(--text);
+}
+
+/* History & Trends */
+.hist-card {
+  background: var(--sheet); border: 1px solid var(--border); border-radius: 14px;
+  padding: 12px 14px; margin-bottom: 8px; box-shadow: var(--shadow); cursor: pointer;
+}
+.hist-card:active { transform: scale(0.99); }
+.hist-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
+.hist-date { font-family: "JetBrains Mono", monospace; font-size: 14px; font-weight: 800; }
+.hist-meta { font-size: 12px; color: var(--muted); line-height: 1.5; }
+.chart-box {
+  background: var(--sheet); border: 1px solid var(--border); border-radius: 14px;
+  padding: 13px; margin-bottom: 10px; box-shadow: var(--shadow);
+}
+.chart-title { font-size: 14px; font-weight: 800; margin-bottom: 6px; display: flex; justify-content: space-between; }
+.chart-title span { font-size: 11px; color: var(--muted); font-weight: 600; }
+svg.trend { width: 100%; height: 148px; display: block; }
+.empty {
+  background: var(--sheet); border: 1px dashed var(--border); border-radius: 14px;
+  padding: 28px 16px; text-align: center; color: var(--muted); font-size: 14px; line-height: 1.6;
+}
+
+/* Bottom bar */
+.bottom-bar {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
+  padding: 9px 10px calc(env(safe-area-inset-bottom) + 9px);
+  background: linear-gradient(to top, var(--bg) 78%, transparent);
+  display: flex; gap: 8px; justify-content: center;
+}
+.act-btn {
+  flex: 1; max-width: 240px; min-height: 48px; border-radius: 13px; border: 1px solid var(--border);
+  background: var(--sheet); color: var(--text); font-size: 13px; font-weight: 800; cursor: pointer;
+  box-shadow: 0 3px 12px rgba(0,0,0,0.08);
+}
+.act-btn.primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+.act-btn:active { transform: scale(0.97); }
+
+/* Modal sheet */
+.bg {
+  position: fixed; inset: 0; z-index: 60; background: rgba(6, 20, 24, 0.48);
+  display: none; align-items: flex-end; justify-content: center;
+}
+.bg.show { display: flex; }
+.modal {
+  width: 100%; max-width: 560px; max-height: 86vh; overflow-y: auto;
+  background: var(--sheet); color: var(--text); border-radius: 18px 18px 0 0;
+  padding: 16px 16px calc(env(safe-area-inset-bottom) + 18px);
+  box-shadow: 0 -8px 28px rgba(0,0,0,0.28);
+}
+@media (min-width: 680px) { .bg { align-items: center; } .modal { border-radius: 16px; border: 1px solid var(--border); } }
+.m-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+.m-title { font-family: "Do Hyeon", "Pretendard", sans-serif; font-size: 20px; }
+.close-btn {
+  min-width: 34px; min-height: 34px; border-radius: 9px; border: 1px solid var(--border);
+  background: var(--soft); color: var(--text); font-weight: 800; cursor: pointer;
+}
+.field { margin-bottom: 10px; }
+.field label { display: block; font-size: 12px; color: var(--muted); font-weight: 700; margin-bottom: 4px; }
+.field input, .field textarea {
+  width: 100%; min-height: 42px; padding: 8px 10px; border-radius: 10px;
+  border: 1px solid var(--border); background: var(--soft); color: var(--text);
+  font-size: 14px; font-family: inherit; font-weight: 600;
+}
+.field select {
+  width: 100%; min-height: 42px; padding: 8px 10px; border-radius: 10px;
+  border: 1px solid var(--border); background: var(--soft); color: var(--text);
+  font-size: 14px; font-family: inherit; font-weight: 600;
+}
+.io-drop {
+  margin: -4px 0 10px; border: 1px solid var(--border-strong); border-radius: 10px;
+  background: var(--sheet); max-height: 190px; overflow-y: auto; display: none;
+  box-shadow: 0 6px 18px rgba(0,0,0,0.14);
+}
+.io-drop.show { display: block; }
+.io-drop-item {
+  width: 100%; border: none; border-bottom: 1px solid var(--border);
+  background: transparent; color: var(--text); text-align: left;
+  padding: 11px 12px; font-size: 13px; cursor: pointer;
+  display: flex; justify-content: space-between; align-items: center; gap: 8px;
+}
+.io-drop-item:last-child { border-bottom: none; }
+.io-drop-item:active { background: var(--primary-soft); }
+.io-drop-sub { font-size: 11px; color: var(--muted); font-family: "JetBrains Mono", monospace; white-space: nowrap; }
+.io-kpis {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 10px;
+}
+@media (min-width: 560px) { .io-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.io-kpi {
+  background: var(--sheet); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px;
+}
+.io-kpi-k { font-size: 11px; color: var(--muted); font-weight: 700; }
+.io-kpi-v { font-family: "JetBrains Mono", monospace; font-size: 16px; font-weight: 800; margin-top: 2px; }
+.io-bar { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.io-chips { display: flex; gap: 5px; flex-wrap: wrap; }
+.io-chip {
+  min-height: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--border);
+  background: var(--sheet); color: var(--muted); font-size: 12px; font-weight: 800; cursor: pointer;
+}
+.io-chip.on { background: var(--primary); color: #fff; border-color: var(--primary); }
+.io-card {
+  background: var(--sheet); border: 1px solid var(--border); border-radius: 13px;
+  padding: 11px 12px; margin-bottom: 8px; box-shadow: var(--shadow);
+}
+.io-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
+.io-name { font-size: 14px; font-weight: 800; }
+.io-badge {
+  font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 999px;
+  background: var(--primary-soft); color: var(--primary);
+}
+.io-badge.out { background: rgba(180, 83, 9, 0.16); color: var(--accent); }
+.io-grid {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px;
+  background: var(--soft); border-radius: 9px; padding: 7px 9px; font-size: 12px;
+}
+@media (min-width: 560px) { .io-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+.io-mk { font-size: 10px; color: var(--muted); font-weight: 700; }
+.io-mv { font-family: "JetBrains Mono", monospace; font-weight: 800; }
+.btn-row { display: flex; gap: 8px; margin-top: 12px; }
+.btn {
+  flex: 1; min-height: 44px; border-radius: 11px; border: 1px solid var(--border);
+  background: var(--soft); color: var(--text); font-size: 14px; font-weight: 800; cursor: pointer;
+}
+.btn.primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+.btn.danger { background: var(--danger); color: #fff; border-color: var(--danger); }
+
+.toast {
+  position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 68px);
+  transform: translateX(-50%); z-index: 99; display: none;
+  background: rgba(16, 36, 41, 0.94); color: #fff; padding: 8px 15px;
+  border-radius: 999px; font-size: 13px; font-weight: 700;
+}
+.toast.show { display: block; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="topbar">
+    <div>
+      <div class="brand-title">27년 물지기팜 사육일지</div>
+    </div>
+    <div class="top-actions">
+      <button class="top-btn" id="btnCfg" type="button">입식·양식 설정</button>
+      <button class="top-btn" id="btnHwp" type="button">한글(.hwp)</button>
+      <button class="top-btn" id="btnCsv" type="button">CSV 내보내기</button>
+    </div>
+  </header>
+
+  <div class="datebar">
+    <button class="nav-btn" id="btnPrev" type="button" aria-label="이전 날">◀</button>
+    <div class="date-center">
+      <input class="date-input" id="datePicker" type="date">
+      <span class="age-badge" id="ageBadge">입식일 미설정</span>
+      <span class="saved-dot" id="saveStatus">자동 저장</span>
+    </div>
+    <button class="nav-btn" id="btnNext" type="button" aria-label="다음 날">▶</button>
+  </div>
+
+  <div class="tabs" style="margin-bottom:6px;">
+    <button class="tab on" data-tab="sheet" type="button">일지 작성</button>
+    <button class="tab" data-tab="list" type="button">지난 기록 (<span id="cntDays">0</span>)</button>
+    <button class="tab" data-tab="trend" type="button">추이</button>
+  </div>
+  <div class="tabs" style="margin-bottom:10px;">
+    <button class="tab" data-io-tab="feed" type="button">사료 입출고</button>
+    <button class="tab" data-io-tab="supply" type="button">부자재 입출고</button>
+  </div>
+
+  <main id="main"></main>
+</div>
+
+<div class="bottom-bar">
+  <button class="act-btn" id="btnToday" type="button">오늘로 이동</button>
+  <button class="act-btn" id="btnBlog" type="button">블로그용 보기</button>
+  <button class="act-btn primary" id="btnSaveNow" type="button">저장 확인</button>
+</div>
+
+<div class="bg" id="modalBg"><div class="modal" id="modal"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  const PONDS = 5;
+  const WATER_ROWS = 7;
+  const FEED_ROWS = 5;
+  const DEFAULT_WATER_ITEMS = ["수온", "pH", "알카리도", "NO2", "NO3", "NH4", "수색"];
+  const WEATHERS = ["맑음", "구름", "흐림", "비", "눈", "강풍"];
+
+  function todayStr() {
+    const d = new Date();
+    const p = n => String(n).padStart(2, "0");
+    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+  }
+  function shiftDate(dateStr, delta) {
+    const d = new Date(dateStr + "T12:00:00");
+    d.setDate(d.getDate() + delta);
+    const p = n => String(n).padStart(2, "0");
+    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+  }
+  function dayDiff(stockDate, targetDate) {
+    if (!stockDate || !targetDate) return null;
+    const a = new Date(stockDate + "T00:00:00");
+    const b = new Date(targetDate + "T00:00:00");
+    if (Number.isNaN(a.getTime()) || Number.isNaN(b.getTime())) return null;
+    return Math.floor((b - a) / 86400000) + 1;
+  }
+  function esc(s) {
+    return String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+  }
+  function fmtNum(v) {
+    if (!v) return "0";
+    return Number.isInteger(v) ? String(v) : v.toFixed(2).replace(/\.?0+$/, "");
+  }
+  function num(s) {
+    const v = parseFloat(String(s ?? "").replace(/,/g, "").trim());
+    return Number.isFinite(v) ? v : 0;
+  }
+  function toast(msg) {
+    const t = document.getElementById("toast");
+    t.textContent = msg; t.classList.add("show");
+    clearTimeout(window.__t);
+    window.__t = setTimeout(() => t.classList.remove("show"), 2000);
+  }
+
+  // Config
+  let cfg = {
+    prefix: "MF",
+    stockDate: "",
+    waterItems: [...DEFAULT_WATER_ITEMS]
+  };
+  try {
+    const raw = JSON.parse(localStorage.getItem("hwp_cfg") || "null");
+    if (raw) {
+      if (typeof raw.prefix === "string") cfg.prefix = raw.prefix;
+      if (typeof raw.stockDate === "string") cfg.stockDate = raw.stockDate;
+      if (Array.isArray(raw.waterItems) && raw.waterItems.length === WATER_ROWS) cfg.waterItems = raw.waterItems;
+    }
+  } catch (e) {}
+
+  let curDate = todayStr();
+  let curTab = "sheet";
+
+  function emptyDay(date) {
+    return {
+      date,
+      weather: "",
+      weatherAm: "",
+      weatherPm: "",
+      minTime: "", minTemp: "",
+      maxTime: "", maxTemp: "",
+      water: Array.from({ length: WATER_ROWS }, () => ["", "", "", "", ""]),
+      feedMeta: ["", "", "", "", ""], // top row above each pond (e.g. 사료 호수/비고)
+      feed: Array.from({ length: FEED_ROWS }, () => ({ t: "", v: ["", "", "", "", ""] })),
+      work: ["", "", "", "", ""]
+    };
+  }
+  function getDay(date) {
+    try {
+      const raw = JSON.parse(localStorage.getItem("day_" + date) || "null");
+      if (raw && raw.date) {
+        const d = emptyDay(date);
+        Object.assign(d, raw);
+        if (!d.weatherAm && d.weather) d.weatherAm = d.weather;
+        if (!Array.isArray(d.water) || d.water.length !== WATER_ROWS) d.water = emptyDay(date).water;
+        if (!Array.isArray(d.feed) || d.feed.length !== FEED_ROWS) d.feed = emptyDay(date).feed;
+        if (!Array.isArray(d.feedMeta) || d.feedMeta.length !== PONDS) d.feedMeta = ["", "", "", "", ""];
+        if (!Array.isArray(d.work) || d.work.length !== PONDS) d.work = ["", "", "", "", ""];
+        return d;
+      }
+    } catch (e) {}
+    return emptyDay(date);
+  }
+  function fmtWeather(d) {
+    const am = (d.weatherAm || d.weather || "").trim();
+    const pm = (d.weatherPm || "").trim();
+    if (am && pm) return `오전 ${am} / 오후 ${pm}`;
+    if (am) return `오전 ${am}`;
+    if (pm) return `오후 ${pm}`;
+    return "-";
+  }
+  function saveDay(day) {
+    localStorage.setItem("day_" + day.date, JSON.stringify(day));
+    const el = document.getElementById("saveStatus");
+    el.textContent = "저장됨";
+    updateDayCount();
+  }
+  function allSavedDates() {
+    const dates = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith("day_")) dates.push(k.slice(4));
+    }
+    dates.sort();
+    return dates;
+  }
+  function updateDayCount() {
+    document.getElementById("cntDays").textContent = allSavedDates().length;
+  }
+
+  // Cumulative feed up to and including targetDate (per pond + total)
+  function calcFeedTotals(day) {
+    const sub = [0, 0, 0, 0, 0];
+    let subAll = 0;
+    const rowSums = [];
+    for (let r = 0; r < FEED_ROWS; r++) {
+      let rs = 0;
+      for (let p = 0; p < PONDS; p++) {
+        const val = num(day.feed[r].v[p]);
+        sub[p] += val;
+        rs += val;
+      }
+      rowSums.push(rs);
+      subAll += rs;
+    }
+
+    const cum = [...sub];
+    let cumAll = subAll;
+    const dates = allSavedDates();
+    for (const dt of dates) {
+      if (dt >= day.date) break;
+      const prev = getDay(dt);
+      for (let r = 0; r < FEED_ROWS; r++) {
+        for (let p = 0; p < PONDS; p++) {
+          const val = num(prev.feed[r].v[p]);
+          cum[p] += val;
+          cumAll += val;
+        }
+      }
+    }
+    return { rowSums, sub, subAll, cum, cumAll };
+  }
+
+  let curDay = getDay(curDate);
+
+  function renderHeader() {
+    document.getElementById("datePicker").value = curDate;
+    const age = cfg.stockDate ? dayDiff(cfg.stockDate, curDate) : null;
+    const badge = document.getElementById("ageBadge");
+    if (age != null && age > 0) badge.textContent = `입식후 ${age}일`;
+    else if (cfg.stockDate) badge.textContent = "입식 전";
+    else badge.textContent = "입식일 미설정";
+    document.querySelectorAll(".tab[data-tab]").forEach(t => t.classList.toggle("on", t.dataset.tab === curTab));
+    document.querySelectorAll(".tab[data-io-tab]").forEach(t => t.classList.toggle("on", curTab === "io" && t.dataset.ioTab === ioCat));
+    updateDayCount();
+  }
+
+  let ioCat = "feed"; // "feed" | "supply"
+  let ioDir = "all";  // "all" | "in" | "out"
+
+  function allIoRecords() {
+    const out = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith("io_")) {
+        try {
+          const item = JSON.parse(localStorage.getItem(k));
+          if (item && item.id) out.push(item);
+        } catch (e) {}
+      }
+    }
+    out.sort((a, b) => (b.date + (b.ts || 0)).localeCompare(a.date + (a.ts || 0)));
+    return out;
+  }
+
+  function fmtWon(v) {
+    const n = Math.round(num(v));
+    return n.toLocaleString("ko-KR") + "원";
+  }
+
+  function render() {
+    renderHeader();
+    const main = document.getElementById("main");
+    if (curTab === "sheet") renderSheet(main);
+    else if (curTab === "io") renderIo(main);
+    else if (curTab === "list") renderHistory(main);
+    else renderTrends(main);
+  }
+
+  function renderIo(el) {
+    const all = allIoRecords().filter(r => r.cat === ioCat);
+    const inSum = all.filter(r => r.dir === "in").reduce((s, r) => s + num(r.amount), 0);
+    const outSum = all.filter(r => r.dir === "out").reduce((s, r) => s + num(r.amount), 0);
+    const shown = ioDir === "all" ? all : all.filter(r => r.dir === ioDir);
+
+    // Group remaining stock by (품명 + 규격)
+    const stockMap = new Map();
+    for (const r of all) {
+      const name = (r.item || "").trim();
+      const spec = (r.spec || "").trim();
+      const key = name + "||" + spec;
+      if (!stockMap.has(key)) stockMap.set(key, { name, spec, inQty: 0, outQty: 0 });
+      const row = stockMap.get(key);
+      const qv = num(r.qty);
+      if (r.dir === "in") row.inQty += qv;
+      else row.outQty += qv;
+    }
+    const stocks = [...stockMap.values()].map(s => ({
+      ...s,
+      rem: s.inQty - s.outQty
+    })).sort((a, b) => a.name.localeCompare(b.name));
+
+    el.innerHTML = `
+      <div class="io-kpis">
+        <div class="io-kpi"><div class="io-kpi-k">${ioCat === "feed" ? "사료" : "부자재"} 입고 합계</div><div class="io-kpi-v">${fmtWon(inSum)}</div></div>
+        <div class="io-kpi"><div class="io-kpi-k">${ioCat === "feed" ? "사료" : "부자재"} 출고 합계</div><div class="io-kpi-v">${fmtWon(outSum)}</div></div>
+        <div class="io-kpi"><div class="io-kpi-k">품목 수 / 기록</div><div class="io-kpi-v">${stocks.length}종 / ${all.length}건</div></div>
+      </div>
+
+      ${stocks.length ? `
+      <div class="sheet-card" style="margin-bottom:10px;padding:11px 12px;">
+        <div style="font-size:13px;font-weight:800;margin-bottom:7px;">현재 재고 (잔량) — ${ioCat === "feed" ? "사료" : "부자재"}</div>
+        <div class="tbl-scroll">
+          <table class="form-tbl">
+            <thead>
+              <tr><th>품명</th><th>규격</th><th>입고</th><th>출고</th><th>현재 잔량</th></tr>
+            </thead>
+            <tbody>
+              ${stocks.map(s => `
+                <tr>
+                  <td style="padding:7px 6px;font-weight:800;text-align:left;">${esc(s.name)}</td>
+                  <td style="padding:7px 6px;color:var(--muted);">${esc(s.spec || "-")}</td>
+                  <td style="padding:7px 6px;font-family:'JetBrains Mono',monospace;">${fmtNum(s.inQty)}</td>
+                  <td style="padding:7px 6px;font-family:'JetBrains Mono',monospace;">${fmtNum(s.outQty)}</td>
+                  <td style="padding:7px 6px;font-family:'JetBrains Mono',monospace;font-weight:800;color:${s.rem <= 0 ? "var(--danger)" : "var(--primary)"};">${fmtNum(s.rem)}</td>
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+        </div>
+      </div>` : ""}
+
+      <div class="io-bar">
+        <div class="io-chips">
+          <button class="io-chip ${ioDir === "all" ? "on" : ""}" data-dir="all" type="button">전체</button>
+          <button class="io-chip ${ioDir === "in" ? "on" : ""}" data-dir="in" type="button">입고</button>
+          <button class="io-chip ${ioDir === "out" ? "on" : ""}" data-dir="out" type="button">출고</button>
+        </div>
+        <div class="io-chips">
+          <button class="top-btn" id="btnIoCsv" type="button">${ioCat === "feed" ? "사료 CSV" : "부자재 CSV"}</button>
+          <button class="top-btn" id="btnIoAdd" type="button" style="background:var(--primary);color:#fff;border-color:var(--primary);">+ 기록 추가</button>
+        </div>
+      </div>
+
+      ${shown.length ? shown.map(r => `
+        <div class="io-card">
+          <div class="io-top">
+            <div>
+              <span class="io-badge ${r.dir === "out" ? "out" : ""}">${r.dir === "in" ? "입고" : "출고"}</span>
+              <span class="io-name" style="margin-left:6px;">${esc(r.item || "-")}</span>
+            </div>
+            <span class="saved-dot" style="font-family:'JetBrains Mono',monospace;">${esc(r.date)}</span>
+          </div>
+          <div class="io-grid">
+            <div><div class="io-mk">규격</div><div class="io-mv">${esc(r.spec || "-")}</div></div>
+            <div><div class="io-mk">수량</div><div class="io-mv">${esc(r.qty || "-")}</div></div>
+            <div><div class="io-mk">단가</div><div class="io-mv">${r.unitPrice ? fmtWon(r.unitPrice) : "-"}</div></div>
+            <div><div class="io-mk">금액</div><div class="io-mv">${r.amount ? fmtWon(r.amount) : "-"}</div></div>
+            <div><div class="io-mk">비고</div><div class="io-mv" style="font-family:inherit;font-weight:600;">${esc(r.note || "-")}</div></div>
+          </div>
+          <div style="display:flex;justify-content:flex-end;gap:6px;margin-top:7px;">
+            <button class="top-btn" data-io-edit="${esc(r.id)}" type="button">수정</button>
+            <button class="top-btn" data-io-del="${esc(r.id)}" type="button" style="color:var(--danger);border-color:rgba(185,44,44,0.35);">삭제</button>
+          </div>
+        </div>
+      `).join("") : `<div class="empty">아직 <b>${ioCat === "feed" ? "사료" : "부자재"} 입출고</b> 기록이 없어요.<br>오른쪽 위 <b>+ 기록 추가</b> 버튼을 눌러 첫 내역을 남겨 보세요.</div>`}
+    `;
+
+    el.querySelectorAll("[data-cat]").forEach(b => b.onclick = () => { ioCat = b.dataset.cat; render(); });
+    el.querySelectorAll("[data-dir]").forEach(b => b.onclick = () => { ioDir = b.dataset.dir; render(); });
+    document.getElementById("btnIoAdd").onclick = () => openIoModal();
+    document.getElementById("btnIoCsv").onclick = exportIoCsv;
+    el.querySelectorAll("[data-io-edit]").forEach(b => b.onclick = () => {
+      const rec = allIoRecords().find(x => x.id === b.dataset.ioEdit);
+      if (rec) openIoModal(rec);
+    });
+    el.querySelectorAll("[data-io-del]").forEach(b => b.onclick = () => {
+      localStorage.removeItem("io_" + b.dataset.ioDel);
+      render();
+      toast("입출고 기록을 삭제했어요.");
+    });
+  }
+
+  function openIoModal(existing = null) {
+    const r = existing || {
+      id: "", cat: ioCat, dir: "in", date: curDate,
+      item: "", spec: "", qty: "", unitPrice: "", amount: "", note: ""
+    };
+    const inRecords = allIoRecords().filter(x => x.dir === "in");
+    const uniqueItems = [...new Set(inRecords.map(x => (x.item || "").trim()).filter(Boolean))];
+    openModal(`
+      <div class="m-head"><div class="m-title">${existing ? "입출고 수정" : "입출고 기록 추가"}</div><button class="close-btn" data-close type="button">✕</button></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <div class="field"><label>분류</label><select id="ioCatSel"><option value="feed" ${r.cat === "feed" ? "selected" : ""}>사료</option><option value="supply" ${r.cat === "supply" ? "selected" : ""}>부자재</option></select></div>
+        <div class="field"><label>입/출고</label><select id="ioDirSel"><option value="in" ${r.dir === "in" ? "selected" : ""}>입고</option><option value="out" ${r.dir === "out" ? "selected" : ""}>출고</option></select></div>
+      </div>
+      <div class="field"><label>날짜</label><input id="ioDate" type="date" value="${esc(r.date)}"></div>
+      <div style="display:grid;grid-template-columns:1.2fr 1fr;gap:8px;">
+        <div class="field"><label>품명</label><input id="ioItem" autocomplete="off" value="${esc(r.item)}" placeholder="누르면 입고 목록 표시"></div>
+        <div class="field"><label>규격</label><input id="ioSpec" value="${esc(r.spec)}" placeholder="${r.cat === "feed" ? "예: 20kg/포" : "예: 20L/통"}"></div>
+      </div>
+      <div class="io-drop" id="ioDrop"></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <div class="field"><label>수량</label><input id="ioQty" type="number" step="0.01" inputmode="decimal" value="${esc(r.qty)}" placeholder="0"></div>
+        <div class="field"><label>단가 (원 · 출고 시 최근 입고가 자동)</label><input id="ioPrice" type="number" inputmode="numeric" value="${esc(r.unitPrice)}" placeholder="0"></div>
+      </div>
+      <div class="field"><label>금액 (원 · 수량×단가 자동 계산)</label><input id="ioAmount" type="number" inputmode="numeric" value="${esc(r.amount)}" placeholder="자동 계산됩니다"></div>
+      <div class="field"><label>비고</label><input id="ioNote" value="${esc(r.note)}" placeholder="거래처, 호지, 메모 등"></div>
+      <div class="btn-row">
+        <button class="btn" data-close type="button">취소</button>
+        <button class="btn primary" id="ioSave" type="button">저장하기</button>
+      </div>
+    `);
+    const catEl = document.getElementById("ioCatSel");
+    const dirEl = document.getElementById("ioDirSel");
+    const itemEl = document.getElementById("ioItem");
+    const specEl = document.getElementById("ioSpec");
+    const qEl = document.getElementById("ioQty");
+    const pEl = document.getElementById("ioPrice");
+    const aEl = document.getElementById("ioAmount");
+    const dropEl = document.getElementById("ioDrop");
+    const autoCalc = () => {
+      const qv = parseFloat(qEl.value);
+      const pv = parseFloat(pEl.value);
+      if (Number.isFinite(qv) && Number.isFinite(pv)) aEl.value = String(Math.round(qv * pv));
+    };
+    const buildDrop = () => {
+      if (dirEl.value !== "out") { dropEl.classList.remove("show"); return; }
+      const cat = catEl.value;
+      const kw = itemEl.value.trim().toLowerCase();
+      const all = allIoRecords().filter(x => x.cat === cat);
+      const seen = new Map();
+      for (const x of all) {
+        if (x.dir !== "in") continue;
+        const nm = (x.item || "").trim();
+        const sp = (x.spec || "").trim();
+        if (!nm) continue;
+        const key = nm + "||" + sp;
+        if (!seen.has(key)) seen.set(key, { item: nm, spec: sp, unitPrice: x.unitPrice || "" });
+      }
+      const list = [...seen.values()].filter(it => !kw || it.item.toLowerCase().includes(kw) || it.spec.toLowerCase().includes(kw));
+      if (!list.length) {
+        dropEl.innerHTML = `<div style="padding:10px 11px;font-size:12px;color:var(--muted);">일치하는 입고 품명이 없어요.</div>`;
+        dropEl.classList.add("show");
+        return;
+      }
+      dropEl.innerHTML = list.map((it, idx) => `
+        <button type="button" class="io-drop-item" data-idx="${idx}">
+          <span><b>${esc(it.item)}</b>${it.spec ? ` <span style="color:var(--muted);font-size:12px;">(${esc(it.spec)})</span>` : ""}</span>
+          <span class="io-drop-sub">${it.unitPrice ? fmtWon(it.unitPrice) : "-"}</span>
+        </button>
+      `).join("");
+      dropEl.classList.add("show");
+      dropEl.querySelectorAll("[data-idx]").forEach(btn => {
+        btn.onmousedown = e => e.preventDefault();
+        btn.onclick = () => {
+          const picked = list[Number(btn.dataset.idx)];
+          itemEl.value = picked.item;
+          if (picked.spec) specEl.value = picked.spec;
+          if (picked.unitPrice) pEl.value = String(picked.unitPrice);
+          autoCalc();
+          dropEl.classList.remove("show");
+        };
+      });
+    };
+    const autoFillOutPrice = () => {
+      if (dirEl.value !== "out") return;
+      const nm = itemEl.value.trim();
+      if (!nm) return;
+      const sp = specEl.value.trim();
+      const cat = catEl.value;
+      const pool = allIoRecords().filter(x => x.dir === "in" && x.cat === cat && num(x.unitPrice) > 0);
+      const match =
+        (sp && pool.find(x => (x.item || "").trim() === nm && (x.spec || "").trim() === sp)) ||
+        pool.find(x => (x.item || "").trim() === nm);
+      if (match) {
+        if (!sp && match.spec) specEl.value = match.spec;
+        pEl.value = String(match.unitPrice);
+        autoCalc();
+      }
+    };
+    itemEl.onfocus = buildDrop;
+    itemEl.onclick = buildDrop;
+    itemEl.onblur = () => setTimeout(() => dropEl.classList.remove("show"), 180);
+    dirEl.onchange = () => { autoFillOutPrice(); if (dirEl.value === "out") buildDrop(); else dropEl.classList.remove("show"); };
+    catEl.onchange = () => { autoFillOutPrice(); if (dirEl.value === "out") buildDrop(); };
+    itemEl.addEventListener("input", () => { autoFillOutPrice(); buildDrop(); });
+    itemEl.addEventListener("change", autoFillOutPrice);
+    specEl.addEventListener("change", autoFillOutPrice);
+    qEl.oninput = autoCalc;
+    pEl.oninput = autoCalc;
+    document.getElementById("ioSave").onclick = () => {
+      const id = r.id || `${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 5)}`;
+      const rec = {
+        id,
+        cat: catEl.value,
+        dir: dirEl.value,
+        date: document.getElementById("ioDate").value || curDate,
+        item: itemEl.value.trim(),
+        spec: specEl.value.trim(),
+        qty: qEl.value.trim(),
+        unitPrice: pEl.value.trim(),
+        amount: aEl.value.trim(),
+        note: document.getElementById("ioNote").value.trim(),
+        ts: Date.now()
+      };
+      if (!rec.item) { toast("품명을 입력해 주세요."); return; }
+      localStorage.setItem("io_" + id, JSON.stringify(rec));
+      ioCat = rec.cat;
+      bg.classList.remove("show");
+      render();
+      toast(existing ? "수정했어요!" : "입출고 기록 저장 완료!");
+    };
+  }
+
+  function exportIoCsv() {
+    const label = ioCat === "feed" ? "사료" : "부자재";
+    const list = allIoRecords().filter(r => r.cat === ioCat);
+    if (!list.length) { toast(`내보낼 ${label} 입출고 기록이 없어요.`); return; }
+    const q = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
+    const header = ["날짜","분류","입출고","품명","규격","수량","단가","금액","비고"];
+    const rows = [header.map(q).join(",")];
+    for (const r of list) {
+      rows.push([r.date, label, r.dir === "in" ? "입고" : "출고",
+        r.item, r.spec, r.qty, r.unitPrice, r.amount, r.note].map(q).join(","));
+    }
+    const blob = new Blob(["\uFEFF" + rows.join("\r\n")], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = `27년-물지기팜-${label}입출고-${todayStr()}.csv`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+    toast(`${label} 입출고 CSV 파일을 만들었어요.`);
+  }
+
+  function renderSheet(el) {
+    const yy = curDate.slice(2, 4);
+    const yyyy = curDate.slice(0, 4);
+    const mm = curDate.slice(5, 7);
+    const dd = curDate.slice(8, 10);
+    const age = cfg.stockDate ? dayDiff(cfg.stockDate, curDate) : null;
+    const totals = calcFeedTotals(curDay);
+
+    el.innerHTML = `
+      <div class="sheet-card">
+        <div class="sheet-heading">${yy}년 물지기팜 사육일지</div>
+        <div style="display:flex;justify-content:flex-end;margin:-6px 0 6px;">
+          <button class="top-btn" id="btnDelDayTop" type="button" style="color:var(--danger);border-color:rgba(185,44,44,0.35);">이 날 일지 삭제</button>
+        </div>
+
+        <div class="sec-title">1. 기상 및 수온</div>
+        <div class="weather-grid">
+          <div class="w-box">
+            <div class="weather-split">
+              <div style="min-width:0;display:flex;flex-direction:column;gap:5px;">
+                <div class="w-label">날씨 (수기 · 오전/오후)</div>
+                <div class="w-inline"><input id="wAm" value="${esc(curDay.weatherAm || curDay.weather || "")}" placeholder="오전 날씨"></div>
+                <div class="w-inline"><input id="wPm" value="${esc(curDay.weatherPm || "")}" placeholder="오후 날씨"></div>
+                <div class="w-quick">${WEATHERS.map(w => `<button class="w-chip" data-w="${w}" type="button">${w}</button>`).join("")}</div>
+              </div>
+              <div style="min-width:0;display:flex;flex-direction:column;gap:5px;">
+                <div class="w-label">해제면 날씨 (자동)</div>
+                <div class="w-auto" id="wAutoBox">
+                  <div class="w-auto-sub">불러오는 중...</div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="w-box">
+            <div class="w-label">최저 수온 (시:분 / ℃)</div>
+            <div class="w-inline pair">
+              <input id="minTime" type="time" value="${esc(curDay.minTime)}">
+              <input id="minTemp" type="number" step="0.1" inputmode="decimal" value="${esc(curDay.minTemp)}" placeholder="℃">
+            </div>
+          </div>
+          <div class="w-box">
+            <div class="w-label">최고 수온 (시:분 / ℃)</div>
+            <div class="w-inline pair">
+              <input id="maxTime" type="time" value="${esc(curDay.maxTime)}">
+              <input id="maxTemp" type="number" step="0.1" inputmode="decimal" value="${esc(curDay.maxTemp)}" placeholder="℃">
+            </div>
+          </div>
+        </div>
+
+        <div class="sec-title">2. 수질 <small>항목 이름도 눌러서 직접 고칠 수 있어요</small></div>
+        <div class="tbl-scroll">
+          <table class="form-tbl">
+            <thead>
+              <tr>
+                <th style="min-width:96px;">측정항목</th>
+                <th>1호지</th><th>2호지</th><th>3호지</th><th>4호지</th><th>5호지</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${cfg.waterItems.map((name, r) => {
+                const isText = String(name).includes("수색");
+                return `
+                <tr>
+                  <td class="item-col"><input data-wi="${r}" value="${esc(name)}" placeholder="항목 ${r + 1}"></td>
+                  ${[0,1,2,3,4].map(p => `<td><input data-wv="${r},${p}" type="text" inputmode="${isText ? "text" : "decimal"}" placeholder="${isText ? "예: 연녹" : ""}" value="${esc(curDay.water[r][p])}"></td>`).join("")}
+                </tr>`;
+              }).join("")}
+            </tbody>
+          </table>
+        </div>
+
+        <div class="sec-title">3. 사료 (단위 kg) <small>합 · 소계 · 누계 자동 계산 (이전 날짜 누적)</small></div>
+        <div class="tbl-scroll">
+          <table class="form-tbl">
+            <thead>
+              <tr>
+                <th style="min-width:74px;">구분/사료</th>
+                ${[0,1,2,3,4].map(p => `<th><input data-fm="${p}" value="${esc(curDay.feedMeta[p])}" placeholder="예: 3호" style="width:100%;border:none;background:transparent;color:var(--text);font-size:11px;font-weight:700;text-align:center;padding:2px;"></th>`).join("")}
+                <th style="min-width:56px;">합</th>
+              </tr>
+              <tr>
+                <th>시간</th><th>1호지</th><th>2호지</th><th>3호지</th><th>4호지</th><th>5호지</th><th></th>
+              </tr>
+            </thead>
+            <tbody>
+              ${curDay.feed.map((row, r) => `
+                <tr>
+                  <td><input data-ft="${r}" type="time" value="${esc(row.t)}" style="min-width:72px;font-family:'JetBrains Mono',monospace;"></td>
+                  ${[0,1,2,3,4].map(p => `<td><input data-fv="${r},${p}" type="number" step="0.01" inputmode="decimal" value="${esc(row.v[p])}" placeholder="0"></td>`).join("")}
+                  <td class="calc" id="rowSum_${r}">${fmtNum(totals.rowSums[r])}</td>
+                </tr>`).join("")}
+              <tr class="total-row">
+                <td style="padding:7px 4px;">소계</td>
+                ${[0,1,2,3,4].map(p => `<td id="sub_${p}" style="padding:7px 4px;">${fmtNum(totals.sub[p])}</td>`).join("")}
+                <td id="subAll" style="padding:7px 4px;">${fmtNum(totals.subAll)}</td>
+              </tr>
+              <tr class="total-row">
+                <td style="padding:7px 4px;">누계</td>
+                ${[0,1,2,3,4].map(p => `<td id="cum_${p}" style="padding:7px 4px;">${fmtNum(totals.cum[p])}</td>`).join("")}
+                <td id="cumAll" style="padding:7px 4px;">${fmtNum(totals.cumAll)}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="sec-title">4. 작업내역 및 기타</div>
+        <table class="form-tbl work-tbl">
+          <tbody>
+            ${[0,1,2,3,4].map(p => `
+              <tr>
+                <td class="pond-lbl">${p + 1}호지</td>
+                <td><textarea data-wk="${p}" placeholder="${p + 1}호지 작업·미생물·환수·관찰 내용">${esc(curDay.work[p])}</textarea></td>
+              </tr>`).join("")}
+          </tbody>
+        </table>
+
+        <div class="sheet-foot">${esc(cfg.prefix)}${yyyy} 년 ${mm} 월 ${dd} 일 (입식후 ${age != null && age > 0 ? age : "__"} 일)</div>
+      </div>
+    `;
+
+    // Bind weather (오전/오후)
+    const wAm = document.getElementById("wAm");
+    const wPm = document.getElementById("wPm");
+    let activeWeatherSlot = "am";
+    wAm.onfocus = () => { activeWeatherSlot = "am"; };
+    wPm.onfocus = () => { activeWeatherSlot = "pm"; };
+    wAm.oninput = () => { curDay.weatherAm = wAm.value; curDay.weather = wAm.value; saveDay(curDay); };
+    wPm.oninput = () => { curDay.weatherPm = wPm.value; saveDay(curDay); };
+    el.querySelectorAll(".w-chip").forEach(c => c.onclick = () => {
+      if (activeWeatherSlot === "pm") {
+        curDay.weatherPm = c.dataset.w;
+        wPm.value = c.dataset.w;
+      } else {
+        curDay.weatherAm = c.dataset.w;
+        curDay.weather = c.dataset.w;
+        wAm.value = c.dataset.w;
+      }
+      saveDay(curDay);
+    });
+    ["minTime", "minTemp", "maxTime", "maxTemp"].forEach(id => {
+      document.getElementById(id).oninput = ev => { curDay[id] = ev.target.value; saveDay(curDay); };
+    });
+
+    // Bind water item names (shared across days)
+    el.querySelectorAll("[data-wi]").forEach(inp => inp.oninput = () => {
+      cfg.waterItems[Number(inp.dataset.wi)] = inp.value;
+      localStorage.setItem("hwp_cfg", JSON.stringify(cfg));
+    });
+    // Bind water values
+    el.querySelectorAll("[data-wv]").forEach(inp => inp.oninput = () => {
+      const [r, p] = inp.dataset.wv.split(",").map(Number);
+      curDay.water[r][p] = inp.value; saveDay(curDay);
+    });
+    // Bind feed meta, time, values
+    el.querySelectorAll("[data-fm]").forEach(inp => inp.oninput = () => {
+      curDay.feedMeta[Number(inp.dataset.fm)] = inp.value; saveDay(curDay);
+    });
+    el.querySelectorAll("[data-ft]").forEach(inp => inp.oninput = () => {
+      curDay.feed[Number(inp.dataset.ft)].t = inp.value; saveDay(curDay);
+    });
+    el.querySelectorAll("[data-fv]").forEach(inp => inp.oninput = () => {
+      const [r, p] = inp.dataset.fv.split(",").map(Number);
+      curDay.feed[r].v[p] = inp.value; saveDay(curDay);
+      refreshTotals();
+    });
+    // Bind work notes
+    el.querySelectorAll("[data-wk]").forEach(ta => ta.oninput = () => {
+      curDay.work[Number(ta.dataset.wk)] = ta.value; saveDay(curDay);
+    });
+    // Bind delete button for current day
+    const btnDelDayTop = document.getElementById("btnDelDayTop");
+    if (btnDelDayTop) btnDelDayTop.onclick = () => confirmDeleteDay(curDate);
+
+    // Load auto weather for Haeje-myeon matching curDate
+    loadAutoWeather(curDate);
+  }
+
+  const weatherMem = {};
+  if (window.initialData && window.initialData.weather && window.initialData.weather.date) {
+    weatherMem[window.initialData.weather.date] = window.initialData.weather;
+  }
+
+  function renderAutoWeather(data) {
+    const box = document.getElementById("wAutoBox");
+    if (!box) return;
+    if (!data || !data.ok) {
+      box.innerHTML = `<div class="w-auto-sub">${esc((data && data.error) || "날씨 정보 없음")}</div>`;
+      return;
+    }
+    const low = data.low_c != null ? `${data.low_c}℃` : "-";
+    const high = data.high_c != null ? `${data.high_c}℃` : "-";
+    const rain = data.precip_chance != null ? `강수 ${data.precip_chance}%` : "";
+    const wind = data.wind_kmh ? `바람 ${data.wind_kmh}km/h` : "";
+    box.innerHTML = `
+      <div class="w-auto-main">${esc(data.condition)}</div>
+      <div class="w-auto-sub">${low} ~ ${high}</div>
+      <div class="w-auto-sub">${[rain, wind].filter(Boolean).join(" · ")}</div>
+      <a class="w-auto-src" href="${esc(data.source_url || "https://developer.apple.com/weatherkit/data-source-attribution/")}">&#xF8FF; Weather</a>
+    `;
+  }
+
+  function loadAutoWeather() {
+    const box = document.getElementById("wAutoBox");
+    if (box) box.innerHTML = `<div class="w-auto-sub">독립 웹 버전<br>자동 날씨는 피클 앱<br>미니앱에서 제공됩니다.</div>`;
+  }
+
+  function confirmDeleteDay(targetDate) {
+    openModal(`
+      <div class="m-head"><div class="m-title">하루 일지 삭제</div><button class="close-btn" data-close type="button">✕</button></div>
+      <div style="font-size:14px;line-height:1.55;margin-bottom:14px;"><b>${esc(targetDate)}</b>의 기상·수온·수질·사료·작업내역을 모두 삭제할까요? 삭제하면 복구할 수 없어요.</div>
+      <div class="btn-row">
+        <button class="btn" data-close type="button">취소</button>
+        <button class="btn danger" id="confirmDelBtn" type="button">삭제하기</button>
+      </div>
+    `);
+    document.getElementById("confirmDelBtn").onclick = () => {
+      localStorage.removeItem("day_" + targetDate);
+      if (targetDate === curDate) curDay = emptyDay(curDate);
+      bg.classList.remove("show");
+      render();
+      toast(`${targetDate} 일지를 삭제했어요.`);
+    };
+  }
+
+  function refreshTotals() {
+    const t = calcFeedTotals(curDay);
+    t.rowSums.forEach((v, r) => { const c = document.getElementById("rowSum_" + r); if (c) c.textContent = fmtNum(v); });
+    t.sub.forEach((v, p) => { const c = document.getElementById("sub_" + p); if (c) c.textContent = fmtNum(v); });
+    t.cum.forEach((v, p) => { const c = document.getElementById("cum_" + p); if (c) c.textContent = fmtNum(v); });
+    const sa = document.getElementById("subAll"); if (sa) sa.textContent = fmtNum(t.subAll);
+    const ca = document.getElementById("cumAll"); if (ca) ca.textContent = fmtNum(t.cumAll);
+  }
+
+  function renderHistory(el) {
+    const dates = allSavedDates().reverse();
+    if (!dates.length) {
+      el.innerHTML = `<div class="empty">저장된 사육일지가 아직 없어요.<br><b>일지 작성</b> 탭에서 오늘 기록을 입력해 보세요.</div>`;
+      return;
+    }
+    el.innerHTML = dates.map(dt => {
+      const d = getDay(dt);
+      const t = calcFeedTotals(d);
+      const age = cfg.stockDate ? dayDiff(cfg.stockDate, dt) : null;
+      return `<div class="hist-card" data-open="${dt}">
+        <div class="hist-top">
+          <span class="hist-date">${dt} ${age != null && age > 0 ? `(D+${age})` : ""}</span>
+          <span class="age-badge">소계 ${fmtNum(t.subAll)}kg · 누계 ${fmtNum(t.cumAll)}kg</span>
+        </div>
+        <div class="hist-meta">
+          날씨: ${esc(fmtWeather(d))} · 최저 ${esc(d.minTemp || "-")}℃ / 최고 ${esc(d.maxTemp || "-")}℃<br>
+          1~5호지 사료: ${t.sub.map((v, i) => `${i+1}호 ${fmtNum(v)}`).join(" / ")}
+        </div>
+        <div style="display:flex;justify-content:flex-end;margin-top:8px;">
+          <button class="top-btn" data-del-day="${dt}" type="button" style="color:var(--danger);border-color:rgba(185,44,44,0.35);">삭제</button>
+        </div>
+      </div>`;
+    }).join("");
+    el.querySelectorAll("[data-del-day]").forEach(btn => btn.onclick = e => {
+      e.stopPropagation();
+      confirmDeleteDay(btn.dataset.delDay);
+    });
+    el.querySelectorAll("[data-open]").forEach(card => card.onclick = () => {
+      curDate = card.dataset.open; curDay = getDay(curDate); curTab = "sheet"; render();
+    });
+  }
+
+  function lineSvg(pts, color, unit) {
+    if (pts.length < 2) return `<div class="empty" style="padding:18px;">2일 이상 기록되면 추이 선이 그려집니다.</div>`;
+    const W = 560, H = 140, P = 24;
+    const vals = pts.map(p => p.v);
+    let min = Math.min(...vals), max = Math.max(...vals);
+    if (min === max) { min -= 1; max += 1; }
+    const x = i => P + (i / (pts.length - 1)) * (W - P * 2);
+    const y = v => H - P - ((v - min) / (max - min)) * (H - P * 2);
+    const poly = pts.map((p, i) => `${x(i).toFixed(1)},${y(p.v).toFixed(1)}`).join(" ");
+    const dots = pts.map((p, i) => `<circle cx="${x(i).toFixed(1)}" cy="${y(p.v).toFixed(1)}" r="4" fill="${color}"/>`).join("");
+    return `<svg class="trend" viewBox="0 0 ${W} ${H}">
+      <line x1="${P}" y1="${H-P}" x2="${W-P}" y2="${H-P}" stroke="var(--border)"/>
+      <polyline fill="none" stroke="${color}" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" points="${poly}"/>
+      ${dots}
+      <text x="${P}" y="14" font-size="11" fill="var(--muted)" font-family="JetBrains Mono,monospace">최고 ${max.toFixed(1)}${unit}</text>
+      <text x="${W-P}" y="14" text-anchor="end" font-size="11" fill="var(--muted)" font-family="JetBrains Mono,monospace">최저 ${min.toFixed(1)}${unit}</text>
+      <text x="${P}" y="${H-4}" font-size="10" fill="var(--muted)">${pts[0].d.slice(5)}</text>
+      <text x="${W-P}" y="${H-4}" text-anchor="end" font-size="10" fill="var(--muted)">${pts[pts.length-1].d.slice(5)}</text>
+    </svg>`;
+  }
+
+  function renderTrends(el) {
+    const dates = allSavedDates().slice(-30);
+    const minPts = [], maxPts = [], feedPts = [];
+    for (const dt of dates) {
+      const d = getDay(dt);
+      if (d.minTemp !== "" && Number.isFinite(parseFloat(d.minTemp))) minPts.push({ d: dt, v: parseFloat(d.minTemp) });
+      if (d.maxTemp !== "" && Number.isFinite(parseFloat(d.maxTemp))) maxPts.push({ d: dt, v: parseFloat(d.maxTemp) });
+      const t = calcFeedTotals(d);
+      if (t.subAll > 0) feedPts.push({ d: dt, v: t.subAll });
+    }
+    el.innerHTML = `
+      <div class="chart-box"><div class="chart-title">일일 전체 사료 급이량 (소계) <span>kg · 최근 30일</span></div>${lineSvg(feedPts, "#b45309", "kg")}</div>
+      <div class="chart-box"><div class="chart-title">최고 수온 추이 <span>℃ · 최근 30일</span></div>${lineSvg(maxPts, "#b92c2c", "℃")}</div>
+      <div class="chart-box"><div class="chart-title">최저 수온 추이 <span>℃ · 최근 30일</span></div>${lineSvg(minPts, "#0b6b78", "℃")}</div>
+    `;
+  }
+
+  // Modals
+  const bg = document.getElementById("modalBg");
+  const modal = document.getElementById("modal");
+  function openModal(html) {
+    modal.innerHTML = html; bg.classList.add("show");
+    modal.querySelectorAll("[data-close]").forEach(b => b.onclick = () => bg.classList.remove("show"));
+  }
+  bg.onclick = e => { if (e.target === bg) bg.classList.remove("show"); };
+
+  function openCfgModal() {
+    openModal(`
+      <div class="m-head"><div class="m-title">입식일 · 양식 설정</div><button class="close-btn" data-close type="button">✕</button></div>
+      <div class="field"><label>입식일 (입식후 N일 자동 계산)</label><input id="cStock" type="date" value="${esc(cfg.stockDate)}"></div>
+      <div class="field"><label>하단 문서번호 접두어 (원본: MF)</label><input id="cPrefix" value="${esc(cfg.prefix)}" placeholder="MF"></div>
+      <div class="btn-row">
+        <button class="btn danger" id="cDelDay" type="button">오늘 일지 삭제</button>
+        <button class="btn primary" id="cSave" type="button">저장</button>
+      </div>
+    `);
+    document.getElementById("cSave").onclick = () => {
+      cfg.stockDate = document.getElementById("cStock").value;
+      cfg.prefix = document.getElementById("cPrefix").value.trim() || "MF";
+      localStorage.setItem("hwp_cfg", JSON.stringify(cfg));
+      bg.classList.remove("show"); render(); toast("설정을 저장했어요.");
+    };
+    document.getElementById("cDelDay").onclick = () => {
+      localStorage.removeItem("day_" + curDate);
+      curDay = emptyDay(curDate);
+      bg.classList.remove("show"); render(); toast(`${curDate} 일지를 비웠어요.`);
+    };
+  }
+
+  function exportCsv() {
+    const dates = allSavedDates();
+    if (!dates.length) { toast("내보낼 사육일지가 없어요."); return; }
+    const q = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
+    const header = ["날짜","입식후일","오전날씨","오후날씨","최저시각","최저수온","최고시각","최고수온","사료소계_합","사료누계_합",
+      "1호사료","2호사료","3호사료","4호사료","5호사료",
+      "1호작업","2호작업","3호작업","4호작업","5호작업"];
+    const rows = [header.map(q).join(",")];
+    for (const dt of dates) {
+      const d = getDay(dt);
+      const t = calcFeedTotals(d);
+      const age = cfg.stockDate ? (dayDiff(cfg.stockDate, dt) || "") : "";
+      rows.push([dt,age,d.weatherAm || d.weather || "",d.weatherPm || "",d.minTime,d.minTemp,d.maxTime,d.maxTemp,fmtNum(t.subAll),fmtNum(t.cumAll),
+        ...t.sub.map(fmtNum), ...d.work].map(q).join(","));
+    }
+    const blob = new Blob(["\uFEFF" + rows.join("\r\n")], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = `물지기팜-사육일지-${todayStr()}.csv`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+    toast("CSV 파일을 만들었어요.");
+  }
+
+  function openBlogModal() {
+    const t = calcFeedTotals(curDay);
+    const age = cfg.stockDate ? dayDiff(cfg.stockDate, curDate) : null;
+    const lines = [
+      `[물지기팜 사육일지] ${curDate}${age != null && age > 0 ? ` (입식후 ${age}일)` : ""}`,
+      `1. 기상 및 수온: 날씨 ${fmtWeather(curDay)} / 최저 ${curDay.minTemp || "-"}℃(${curDay.minTime || "-"}) / 최고 ${curDay.maxTemp || "-"}℃(${curDay.maxTime || "-"})`,
+      `2. 수질:`
+    ];
+    cfg.waterItems.forEach((name, r) => {
+      const vals = curDay.water[r];
+      if (vals.some(Boolean)) lines.push(`  · ${name}: ${vals.map((v, i) => `${i+1}호 ${v || "-"}`).join(" / ")}`);
+    });
+    lines.push(`3. 사료 급이: 오늘 소계 ${fmtNum(t.subAll)}kg (누계 ${fmtNum(t.cumAll)}kg)`);
+    lines.push(`  · 호지별 소계: ${t.sub.map((v, i) => `${i+1}호 ${fmtNum(v)}kg`).join(" / ")}`);
+    const works = curDay.work.map((w, i) => w ? `  · ${i+1}호지: ${w}` : "").filter(Boolean);
+    if (works.length) { lines.push(`4. 작업내역 및 기타:`); lines.push(...works); }
+
+    openModal(`
+      <div class="m-head"><div class="m-title">블로그용 텍스트 (길게 눌러 복사)</div><button class="close-btn" data-close type="button">✕</button></div>
+      <textarea readonly style="width:100%;min-height:220px;padding:11px;border-radius:12px;border:1px solid var(--border);background:var(--soft);color:var(--text);font-size:13px;line-height:1.55;">${esc(lines.join("\n"))}</textarea>
+      <div class="btn-row"><button class="btn primary" data-close type="button">닫기</button></div>
+    `);
+  }
+
+  function exportHwp() {
+    toast("한글(.hwp) 내보내기는 피클 앱 미니앱에서 쓸 수 있어요.");
+  }
+
+  // Controls
+  document.getElementById("datePicker").onchange = e => {
+    if (!e.target.value) return;
+    curDate = e.target.value; curDay = getDay(curDate); render();
+  };
+  document.getElementById("btnPrev").onclick = () => { curDate = shiftDate(curDate, -1); curDay = getDay(curDate); render(); };
+  document.getElementById("btnNext").onclick = () => { curDate = shiftDate(curDate, 1); curDay = getDay(curDate); render(); };
+  document.getElementById("btnToday").onclick = () => { curDate = todayStr(); curDay = getDay(curDate); curTab = "sheet"; render(); };
+  document.getElementById("btnCfg").onclick = openCfgModal;
+  document.getElementById("btnHwp").onclick = exportHwp;
+  document.getElementById("btnCsv").onclick = exportCsv;
+  document.getElementById("btnBlog").onclick = openBlogModal;
+  document.getElementById("btnSaveNow").onclick = () => { saveDay(curDay); toast(`${curDate} 사육일지 저장 확인!`); };
+  document.querySelectorAll(".tab[data-tab]").forEach(t => t.onclick = () => { curTab = t.dataset.tab; render(); });
+  document.querySelectorAll(".tab[data-io-tab]").forEach(t => t.onclick = () => { curTab = "io"; ioCat = t.dataset.ioTab; render(); });
+
+  render();
+})();
+</script>
+</body>
+</html>
