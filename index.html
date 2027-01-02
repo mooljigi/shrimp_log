@@ -1456,16 +1456,26 @@ svg.trend { width: 100%; height: 148px; display: block; }
         }
       };
     }
-    const stepVol = (delta) => {
+    const VOL_STEPS = [0, 1, 4, 7, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100];
+    const stepVol = (dir) => {
       const cur = Math.round(bgm.volume * 100);
-      const next = Math.max(0, Math.min(100, cur + delta));
+      let next = cur;
+      if (dir > 0) {
+        const found = VOL_STEPS.find((v) => v > cur);
+        next = found !== undefined ? found : 100;
+      } else {
+        for (let i = VOL_STEPS.length - 1; i >= 0; i--) {
+          if (VOL_STEPS[i] < cur) { next = VOL_STEPS[i]; break; }
+        }
+        if (cur <= 0) next = 0;
+      }
       applyVol(next, true);
       if (next > 0 && bgm.paused && !isOff()) {
         bgm.play().then(() => { syncBgmBtn(); removeUnlock(); }).catch(() => {});
       }
     };
-    if (btnBgmDown) btnBgmDown.onclick = () => stepVol(-10);
-    if (btnBgmUp) btnBgmUp.onclick = () => stepVol(10);
+    if (btnBgmDown) btnBgmDown.onclick = () => stepVol(-1);
+    if (btnBgmUp) btnBgmUp.onclick = () => stepVol(1);
     if (btnBgmClose) {
       btnBgmClose.onclick = () => setBarOpen(false);
     }
