@@ -82,6 +82,35 @@ html, body {
 .top-btn.bgm-btn.on {
   background: var(--primary-soft); color: var(--primary); border-color: var(--primary);
 }
+.bgm-bar {
+  display: none; align-items: center; gap: 8px;
+  background: var(--sheet); border: 1px solid var(--border); border-radius: 12px;
+  padding: 8px 10px; margin-bottom: 10px; box-shadow: var(--shadow);
+}
+.bgm-bar.open { display: flex; }
+.bgm-toggle {
+  min-height: 36px; padding: 0 11px; border-radius: 9px;
+  border: 1px solid var(--border); background: var(--soft); color: var(--text);
+  font-size: 12px; font-weight: 800; cursor: pointer; white-space: nowrap; flex-shrink: 0;
+}
+.bgm-toggle.on {
+  background: var(--primary-soft); color: var(--primary); border-color: var(--primary);
+}
+.bgm-slider {
+  flex: 1; min-width: 0; height: 34px; margin: 0;
+  accent-color: var(--primary); cursor: pointer;
+}
+.bgm-pct {
+  min-width: 38px; text-align: right;
+  font-family: "JetBrains Mono", monospace; font-size: 12px; font-weight: 800; color: var(--text);
+  flex-shrink: 0;
+}
+.bgm-close {
+  min-width: 32px; min-height: 32px; border-radius: 8px;
+  border: 1px solid var(--border); background: var(--soft); color: var(--muted);
+  font-size: 14px; font-weight: 800; cursor: pointer; flex-shrink: 0;
+}
+.bgm-close:active, .bgm-toggle:active { transform: scale(0.95); }
 
 /* Date Navigator */
 .datebar {
@@ -374,12 +403,18 @@ svg.trend { width: 100%; height: 148px; display: block; }
       <div class="brand-title">27년 물지기팜 사육일지</div>
     </div>
     <div class="top-actions">
-      <button class="top-btn bgm-btn" id="btnBgm" type="button" aria-label="배경음악 켜기/끄기">🔇 음악</button>
+      <button class="top-btn bgm-btn" id="btnBgm" type="button" aria-label="배경음악 켜기·볼륨 조절" aria-expanded="false">🔇 음악</button>
       <button class="top-btn" id="btnCfg" type="button">입식·양식 설정</button>
-      <button class="top-btn" id="btnHwp" type="button">한글(.hwp)</button>
+      <button class="top-btn" id="btnHwp" type="button">HWP 내보내기</button>
       <button class="top-btn" id="btnCsv" type="button">CSV 내보내기</button>
     </div>
   </header>
+  <div class="bgm-bar" id="bgmBar" role="region" aria-label="배경음악 볼륨 조절">
+    <button class="bgm-toggle" id="btnBgmToggle" type="button">🔇 끄기</button>
+    <input class="bgm-slider" id="bgmSlider" type="range" min="0" max="100" step="1" value="35" aria-label="배경음악 볼륨">
+    <span class="bgm-pct" id="bgmPct">35%</span>
+    <button class="bgm-close" id="btnBgmClose" type="button" aria-label="볼륨 창 닫기">×</button>
+  </div>
   <audio id="bgmAudio" src="bgm.mp3?v=party" loop preload="auto" playsinline></audio>
 
   <div class="datebar">
@@ -1318,18 +1353,49 @@ svg.trend { width: 100%; height: 148px; display: block; }
 
   render();
 
-  // Ambient BGM (gentle water soundscape)
+  // Ambient BGM with volume control
   const bgm = document.getElementById("bgmAudio");
   const btnBgm = document.getElementById("btnBgm");
+  const bgmBar = document.getElementById("bgmBar");
+  const btnBgmToggle = document.getElementById("btnBgmToggle");
+  const bgmSlider = document.getElementById("bgmSlider");
+  const bgmPct = document.getElementById("bgmPct");
+  const btnBgmClose = document.getElementById("btnBgmClose");
   if (bgm && btnBgm) {
-    bgm.volume = 0.35;
+    const getSavedVol = () => {
+      try {
+        const raw = localStorage.getItem("bgm_vol");
+        const n = raw === null ? 35 : parseInt(raw, 10);
+        return Number.isFinite(n) ? Math.max(0, Math.min(100, n)) : 35;
+      } catch { return 35; }
+    };
+    const saveVol = (pct) => { try { localStorage.setItem("bgm_vol", String(pct)); } catch {} };
     const isOff = () => { try { return sessionStorage.getItem("bgm_off") === "1"; } catch { return false; } };
     const setOff = (v) => { try { sessionStorage.setItem("bgm_off", v ? "1" : "0"); } catch {} };
+
+    const applyVol = (pct, persist) => {
+      const clamped = Math.max(0, Math.min(100, Math.round(pct)));
+      bgm.volume = clamped / 100;
+      if (bgmSlider) bgmSlider.value = String(clamped);
+      if (bgmPct) bgmPct.textContent = clamped + "%";
+      if (persist) saveVol(clamped);
+      syncBgmBtn();
+    };
+    const setBarOpen = (open) => {
+      if (!bgmBar) return;
+      bgmBar.classList.toggle("open", open);
+      btnBgm.setAttribute("aria-expanded", open ? "true" : "false");
+    };
     const syncBgmBtn = () => {
-      const playing = !bgm.paused && !bgm.ended;
+      const playing = !bgm.paused && !bgm.ended && bgm.volume > 0;
       btnBgm.textContent = playing ? "🔊 음악" : "🔇 음악";
       btnBgm.classList.toggle("on", playing);
       btnBgm.setAttribute("aria-pressed", playing ? "true" : "false");
+      if (btnBgmToggle) {
+        const paused = bgm.paused || bgm.ended;
+        btnBgmToggle.textContent = paused ? "▶ 켜기" : "🔇 끄기";
+        btnBgmToggle.classList.toggle("on", !paused);
+      }
     };
     const removeUnlock = () => {
       document.removeEventListener("pointerdown", unlockOnce, true);
@@ -1346,22 +1412,57 @@ svg.trend { width: 100%; height: 148px; display: block; }
       }
     };
     const unlockOnce = (e) => {
-      if (e.target && e.target.closest && e.target.closest("#btnBgm")) return;
+      if (e.target && e.target.closest && (e.target.closest("#btnBgm") || e.target.closest("#bgmBar"))) return;
       if (isOff()) { removeUnlock(); return; }
       tryPlay();
     };
+
+    applyVol(getSavedVol(), false);
     bgm.addEventListener("play", syncBgmBtn);
     bgm.addEventListener("pause", syncBgmBtn);
+
     btnBgm.onclick = () => {
-      if (bgm.paused) {
+      if (bgm.paused || bgm.ended) {
         setOff(false);
+        if (bgm.volume === 0) applyVol(35, true);
+        setBarOpen(true);
         bgm.play().then(() => { syncBgmBtn(); removeUnlock(); }).catch(() => { syncBgmBtn(); toast("소리를 재생할 수 없어요."); });
       } else {
-        setOff(true);
-        bgm.pause();
-        syncBgmBtn();
+        setBarOpen(bgmBar ? !bgmBar.classList.contains("open") : false);
       }
     };
+    if (btnBgmToggle) {
+      btnBgmToggle.onclick = () => {
+        if (bgm.paused || bgm.ended) {
+          setOff(false);
+          if (bgm.volume === 0) applyVol(35, true);
+          bgm.play().then(() => { syncBgmBtn(); removeUnlock(); }).catch(() => { syncBgmBtn(); toast("소리를 재생할 수 없어요."); });
+        } else {
+          setOff(true);
+          bgm.pause();
+          syncBgmBtn();
+        }
+      };
+    }
+    if (bgmSlider) {
+      const onSlide = () => {
+        const val = parseInt(bgmSlider.value, 10) || 0;
+        applyVol(val, true);
+        if (val > 0 && bgm.paused && !isOff()) {
+          bgm.play().then(() => { syncBgmBtn(); removeUnlock(); }).catch(() => {});
+        }
+      };
+      bgmSlider.addEventListener("input", onSlide);
+      bgmSlider.addEventListener("change", onSlide);
+    }
+    if (btnBgmClose) {
+      btnBgmClose.onclick = () => setBarOpen(false);
+    }
+    document.addEventListener("pointerdown", (e) => {
+      if (!bgmBar || !bgmBar.classList.contains("open")) return;
+      if (e.target && e.target.closest && (e.target.closest("#bgmBar") || e.target.closest("#btnBgm"))) return;
+      setBarOpen(false);
+    });
     document.addEventListener("visibilitychange", () => {
       if (document.hidden) {
         if (!bgm.paused) bgm.pause();
